@@ -106,7 +106,7 @@ class EventClockTests(unittest.TestCase):
         apply_message(state, 'BOARD,S,Girls 1600m')
         self.assertEqual(state.clock, '1:23.4')
         apply_message(state, 'BOARD,S,Boys 800m')
-        self.assertEqual((state.event, state.clock), ('Boys 800m', ''))
+        self.assertEqual((state.event, state.clock), ('Boys 800m', '0.0'))
 
     def test_event_and_clock_have_separate_visible_areas(self):
         from modes.Lynx_receiver import event_clock_frame
@@ -141,9 +141,27 @@ class EventDefaultTests(unittest.TestCase):
     def test_default_clock_and_blue_separator(self):
         from modes.Lynx_receiver import event_clock_frame
         image = event_clock_frame(192, 64, 'Testy', '')
-        expected = event_clock_frame(192, 64, 'Testy', '0:00.0')
+        expected = event_clock_frame(192, 64, 'Testy', '0.0')
         self.assertEqual(image.tobytes(), expected.tobytes())
         self.assertTrue(all(image.getpixel((x, y)) == (0, 96, 255) for y in (20, 21) for x in range(192)))
         header = image.crop((0, 0, 192, 20))
         self.assertIsNotNone(header.getbbox())
         self.assertTrue(all(r == 0 and b >= g for r, g, b in header.getdata()))
+
+    def test_zero_time_and_same_event_refresh(self):
+        state = State()
+        decoder = Decoder()
+        for message in decoder.feed(b'S\nBoys 800m\n\x04'):
+            apply_message(state, message)
+        self.assertEqual(state.clock, '0.0')
+        apply_message(state, 'TM,12.3')
+        apply_message(state, 'BOARD,S,Boys 800m')
+        self.assertEqual(state.clock, '12.3')
+        for value in ('0', '0.0', '0:00', '0:00.0'):
+            apply_message(state, 'TM,' + value)
+            self.assertEqual(state.clock, '0.0')
+        for value in ('0:00.1', '1:23.4', '00:00:00'):
+            apply_message(state, 'TM,' + value)
+            self.assertEqual(state.clock, value)
+        apply_message(state, 'RH,Girls 800m')
+        self.assertEqual(state.clock, '0.0')

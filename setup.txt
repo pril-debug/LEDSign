@@ -467,9 +467,15 @@ Running Time Normal, Results Auto. Enable Running Time Options > Send results if
 armed to transmit the event/start-list header when an event opens. If necessary,
 use Scoreboard > Refresh All (Alt-E). Turn off Show time of day for race timing.
 The received S/R header supplies the event name. Clock updates retain that name;
-a different event header clears the previous clock until a new time arrives.
+a different event header sets the clock to 0.0 until a new time arrives.
+Race-time zero is displayed as 0.0, including zero received with minutes.
+Repeated headers for the same event retain the last received time.
 Both the sign and dashboard show the event above its live clock. The dashboard
 polls every half-second. No event name is inferred from clock-only packets.
+FinishLynx Refresh All (Alt-E) resends results; the running time may take
+priority over results on the same scoreboard. If the event name is not updated,
+verify Send results if armed, Results Auto and the scoreboard-active event (s).
+Capture the UDP data to distinguish an absent event header from a parser issue.
 Reference: https://help.finishlynx.com/Content/OnlineManual/ScoreboardOptions.htm
 
 FinishLynx event-frame correction: the observed multi-function script sends

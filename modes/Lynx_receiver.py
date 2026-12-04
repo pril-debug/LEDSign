@@ -183,7 +183,7 @@ def event_clock_frame(width, height, event, clock):
     event_image = ImageOps.colorize(event_image.convert('L'), black=(0, 0, 0), white=(0, 96, 255))
     image.paste(event_image, (0, 0))
     ImageDraw.Draw(image).rectangle((0, header_height-1, width-1, header_height), fill=(0, 96, 255))
-    image.paste(stable_clock_frame(width, height-header_height-2, clock or '0:00.0'), (0, header_height+2))
+    image.paste(stable_clock_frame(width, height-header_height-2, clock or '0.0'), (0, header_height+2))
     return image
 
 
@@ -393,8 +393,8 @@ def apply_message(st: State, line: str):
     tag = parts[0].upper()
 
     if tag == 'BOARD' and len(parts) >= 3:
-        if st.event != parts[2]:
-            st.clock = ''
+        if st.event != parts[2] or not st.clock:
+            st.clock = '0.0'
         st.event = parts[2]
         st.results = []
         st.results_names = []
@@ -417,7 +417,7 @@ def apply_message(st: State, line: str):
         st.event = parts[1] if len(parts) > 1 else ''
         heat = parts[4] if len(parts) > 4 else ''
         st.heat = heat if heat else ''
-        st.clock = "0:00"  # show armed/cleared clock
+        st.clock = "0.0"  # show armed/cleared clock
         st.mode = 'HEADER'
         return
 
@@ -425,7 +425,10 @@ def apply_message(st: State, line: str):
         # TM,2:03.7  (display-only)
         value = parts[1]
         # Time-of-day packets use hours:minutes:seconds. Keep race precision.
-        st.clock = re.sub(r'\.\d+', '', value) if value.count(':') == 2 else value
+        if re.fullmatch(r'0+(?::00)?(?:\.0+)?', value):
+            st.clock = '0.0'
+        else:
+            st.clock = re.sub(r'\.\d+', '', value) if value.count(':') == 2 else value
         # stay in HEADER mode while timing
         st.mode = 'HEADER'
         return
